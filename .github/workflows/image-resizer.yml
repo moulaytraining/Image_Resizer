@@ -6,7 +6,7 @@ on:
       folder_number:
         description: 'Target folder number (leave 0 to list all folders and exit)'
         required: true
-        default: '0'
+        default: 'Task1'
         type: string
       width:
         description: 'Target Width (W)'
@@ -52,22 +52,17 @@ jobs:
 
       - name: Discover Folders & Resize Images
         run: |
-          ROOT_DIR="./"
-          
-          if [ ! -d "$ROOT_DIR" ]; then
-            echo "❌ Error: Directory $ROOT_DIR does not exist."
-            exit 1
-          fi
+          ROOT_DIR="."
 
-          # Find and sort immediate subfolders inside ./Image_Resizer
-          mapfile -t FOLDERS < <(find "$ROOT_DIR" -mindepth 1 -maxdepth 1 -type d | sort)
+          # Find and sort immediate visible subfolders (excluding .git and .github)
+          mapfile -t FOLDERS < <(find "$ROOT_DIR" -mindepth 1 -maxdepth 1 -type d ! -name ".*" | sort)
 
           if [ ${#FOLDERS[@]} -eq 0 ]; then
-            echo "❌ No subfolders found inside $ROOT_DIR."
+            echo "❌ No subfolders found in repository root."
             exit 1
           fi
 
-          echo "### 📂 Available Subfolders in \`$ROOT_DIR\`" >> $GITHUB_STEP_SUMMARY
+          echo "### 📂 Available Subfolders" >> $GITHUB_STEP_SUMMARY
           echo "| Number | Folder Name | Path |" >> $GITHUB_STEP_SUMMARY
           echo "| :--- | :--- | :--- |" >> $GITHUB_STEP_SUMMARY
 
@@ -81,13 +76,11 @@ jobs:
 
           SELECTED="${{ inputs.folder_number }}"
 
-          # If user entered 0, just display the list and stop cleanly
           if [ "$SELECTED" == "0" ]; then
-            echo "ℹ️ Folder listing complete. Re-run the workflow and enter a folder number from the list above."
+            echo "ℹ️ Folder listing complete. Re-run the workflow with folder_number = 1 (or your desired folder number)."
             exit 0
           fi
 
-          # Validate numeric selection
           if ! [[ "$SELECTED" =~ ^[0-9]+$ ]] || [ "$SELECTED" -lt 1 ] || [ "$SELECTED" -gt "${#FOLDERS[@]}" ]; then
             echo "❌ Invalid selection: '$SELECTED'. Please choose a number between 1 and ${#FOLDERS[@]}."
             exit 1
@@ -99,7 +92,6 @@ jobs:
           EXT="${{ inputs.extension }}"
           KEEP_AR="${{ inputs.keep_aspect_ratio }}"
 
-          # Set ImageMagick resize geometry ('!' forces exact WxH ignoring aspect ratio)
           if [ "$KEEP_AR" == "true" ]; then
             GEOMETRY="${W}x${H}"
           else
@@ -136,8 +128,8 @@ jobs:
         if: inputs.folder_number != '0'
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ./Image_Resizer
+          git config user.email "github-actions[bot]@https://github.com"
+          git add .
           if git diff --staged --quiet; then
             echo "No new changes to commit."
           else
