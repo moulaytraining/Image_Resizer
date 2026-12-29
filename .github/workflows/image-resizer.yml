@@ -6,7 +6,7 @@ on:
       folder_number:
         description: 'Target folder number (leave 0 to list all folders and exit)'
         required: true
-        default: 'Task1'
+        default: '0'
         type: string
       width:
         description: 'Target Width (W)'
